@@ -1,7 +1,9 @@
 """Hauptfenster: QStackedWidget mit Menü, Tippansicht, Deathscreen und Ergebnis."""
 from __future__ import annotations
 
-from dataclasses import replace
+import random
+
+from dataclasses import asdict, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -12,7 +14,8 @@ from core.models import SessionEnd, SessionResult
 from core.scoring import score
 from core.session import SessionController, new_seed
 from core.text_normalizer import TextLoadError
-from core.text_source import TextLibrary
+from core.read_ahead import ReadAheadSession
+from core.text_source import TextLibrary, WordSource
 from storage import highscores as hs
 from storage import history
 from storage.app_settings import AppSettings
@@ -23,6 +26,8 @@ from storage.keyboards import KeyboardStore
 from storage.profiles import ProfileStore
 from storage.run_store import RunStore
 from ui import theme, units
+from ui.read_ahead_tab import ReadAheadSettings
+from ui.read_ahead_view import ReadAheadView
 from ui.settings_dialog import SettingsDialog
 from ui.death_view import DeathView
 from ui.menu_view import MenuView
@@ -61,13 +66,25 @@ class MainWindow(QMainWindow):
         self.typing = TypingView(self.controller)
         self.death = DeathView()
         self.result = ResultView()
+        self.read_ahead_view = ReadAheadView()
 
         self.stack = QStackedWidget()
-        for view in (self.menu, self.typing, self.death, self.result):
+        for view in (self.menu, self.typing, self.death, self.result, self.read_ahead_view):
             self.stack.addWidget(view)
         self.setCentralWidget(self.stack)
 
         self.menu.start_requested.connect(self.start_session)
+        self.menu.read_ahead_requested.connect(self.start_read_ahead)
+        self.read_ahead_view.menu_requested.connect(self.show_menu)
+        self.read_ahead_view.restart_requested.connect(lambda: self.start_read_ahead(self._ra_last))
+        self.read_ahead_view.finished.connect(self._read_ahead_finished)
+        self._ra_last = None
+        last = self.settings.get("vorauslesen_letzte")
+        if isinstance(last, dict):
+            try:
+                self.menu.read_ahead.apply(ReadAheadSettings(**last))
+            except TypeError:
+                pass
         self.menu.open_run_requested.connect(self.open_run)
         self.menu.pin_run_requested.connect(self.pin_run)
         self.menu.highscores.open_attempt.connect(self.open_attempt)
@@ -220,6 +237,39 @@ class MainWindow(QMainWindow):
         return (hs.protected_whens(hs.load_attempts(self.history_file), self.penalty)
                 | hs.protected_whens(hs.load_profile_attempts(self.history_file), self.penalty))
 
+    # --- Vorauslesen ------------------------------------------------------------------
+
+    def start_read_ahead(self, ra) -> None:
+        """Gedächtnis-Modus starten: Wortquelle aus der gewählten Liste (mit Filtern)."""
+        if ra is None:
+            return
+        try:
+            source = WordSource(self.library.words_for(ra.wordlist), ra.wordlist,
+                                random.Random(new_seed()), 40, False, ra.lowercase,
+                                ra.min_len, ra.max_len)
+            session = ReadAheadSession(lambda: source.next_chunk().text.split(" "),
+                                       ra.time_limit_s)
+        except ValueError as exc:
+            QMessageBox.warning(self, "Vorauslesen", str(exc))
+            return
+        self._ra_last = ra
+        self.settings.set("vorauslesen_letzte", asdict(ra))
+        records = self.settings.get("vorauslesen_rekorde") or {}
+        best = records.get(ra.record_key)
+        self.read_ahead_view.begin(session, ra.describe(), best,
+                                   point_size=max(32, int(self.settings.text_size * 1.5)))
+        self.stack.setCurrentWidget(self.read_ahead_view)
+
+    def _read_ahead_finished(self, r) -> None:
+        """Bestwert (Tempo) je Einstellung merken – nur Runden mit mindestens einem Wort."""
+        if self._ra_last is None or not r.words_done:
+            return
+        records = dict(self.settings.get("vorauslesen_rekorde") or {})
+        key = self._ra_last.record_key
+        if records.get(key) is None or r.cpm > records[key]:
+            records[key] = round(r.cpm, 1)
+            self.settings.set("vorauslesen_rekorde", records)
+
     # --- Einstellungen ---------------------------------------------------------------
 
     def apply_appearance(self) -> None:
@@ -233,6 +283,7 @@ class MainWindow(QMainWindow):
         self.typing.display.set_font_size(s.text_size)
         self.typing.display.pace_cpm = s.pace_cpm if s.pace_on else None
         self.typing.keyboard.set_mode(s.keyboard_mode)
+        self.typing.delete_combos = s.delete_combos
         self.typing.keyboard.set_layout(self.keyboards.active().layout)
         self.result.text_pt = max(10, round(14 * scale))
 

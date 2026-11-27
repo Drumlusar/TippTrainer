@@ -150,6 +150,21 @@ class SessionController:
             self._last_event = now    # Tempo des nächsten Zeichens ab dem Backspace messen
         return done
 
+    def on_delete(self, kind: str, now: float | None = None) -> bool:
+        """Tastenkombination zum Löschen: kind = "word" (Wort) oder "line" (bis Zeilenanfang).
+        Gleiche Regeln wie Backspace: nur im Computer-Modus, gelöschte Fehler zählen nicht
+        mehr als stehende Fehler, bleiben aber als gemachte (korrigierte) Fehler erhalten."""
+        now = self._now(now)
+        if self.state is not SessionState.RUNNING or self._check_time_up(now):
+            return False
+        if self.settings.input_mode is InputMode.TYPEWRITER:
+            return False
+        e = self.engine
+        done = e.delete_back_to(e.word_start() if kind == "word" else e.line_start())
+        if done:
+            self._last_event = now
+        return done
+
     def tick(self, now: float | None = None) -> None:
         """Regelmäßig von der UI aufgerufen: Zeitlimit prüfen, Verlauf füllen."""
         now = self._now(now)

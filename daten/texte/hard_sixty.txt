@@ -1,0 +1,1 @@
+Why does an hour have 60 minutes, and a minute 60 seconds? The idea goes back to the Babylonians, who counted in a base-60 system around 4,000 years ago. The number 60 is handy: it can be divided by 2, 3, 4, 5, 6, 10, 12, 15, 20 and 30 without a remainder. We still use it today - not only for time, but also for angles: a full circle has 360 degrees (6 x 60).

@@ -7,10 +7,10 @@ Häkchen in den Tabellen + „Auswahl als Phrasen-Preset …“ legt ein Übungs
 from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QPainter
-from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QInputDialog, QLabel,
-                               QMessageBox, QPushButton, QToolTip, QVBoxLayout,
-                               QWidget)
+from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter
+from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QHeaderView, QInputDialog,
+                               QLabel, QMessageBox, QPushButton, QScrollArea, QSizePolicy,
+                               QToolTip, QVBoxLayout, QWidget)
 
 import config
 from core import char_stats as cs
@@ -22,10 +22,38 @@ from ui.highscore_tab import SortItem, make_table
 from ui.widgets import fill_keyboard_combo, fit_combo
 
 PERIODS = [("Letzte 7 Tage", 7), ("Letzte 30 Tage", 30), ("Gesamt", None)]
-KEY_MODES = ["Tastatur: Fehlerquote", "Tastatur: Tempo"]
+KEY_MODES = ["Tastatur: Fehlerquote in %", "Tastatur: Tempo, % langsamer als Ø"]
 
 
 KEY_NAMES = {"space": "Leertaste", "enter": "Enter"}
+MAX_WORDS = 300          # mehr Problemwörter machen die Tabelle nur langsam, nicht nützlicher
+
+
+def _bulk_fill(table, fill) -> None:
+    """Tabelle in einem Rutsch füllen. Ohne das berechnet Qt bei jeder Zelle die
+    Spaltenbreiten neu (bei ~1000 Wörtern dauert das viele Sekunden)."""
+    header = table.horizontalHeader()
+    modes = [header.sectionResizeMode(c) for c in range(table.columnCount())]
+    table.setUpdatesEnabled(False)
+    for c in range(table.columnCount()):
+        header.setSectionResizeMode(c, QHeaderView.ResizeMode.Interactive)
+    try:
+        fill()
+    finally:
+        for c, mode in enumerate(modes):
+            header.setSectionResizeMode(c, mode)
+        table.setUpdatesEnabled(True)
+
+
+def _fitting_font(base: QFont, text: str, max_width: float, start_px: int) -> QFont:
+    """Schrift für `text`, höchstens start_px groß und nicht breiter als max_width."""
+    font = QFont(base)
+    px = max(7, start_px)
+    while True:
+        font.setPixelSize(px)
+        if px <= 7 or QFontMetricsF(font).horizontalAdvance(text) <= max_width:
+            return font
+        px -= 1
 
 
 def _mix(a: QColor, b: QColor, t: float) -> QColor:
@@ -42,8 +70,9 @@ class KeyboardHeatmap(QWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setMouseTracking(True)
-        self.setMinimumHeight(150)
-        self.setMaximumHeight(190)
+        self.setMinimumHeight(170)
+        self.setMaximumHeight(280)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.mode = 0
         self.keys: dict[str, cs.Group] = {}
         self.avg_ms: float | None = None
@@ -59,11 +88,11 @@ class KeyboardHeatmap(QWidget):
         if g is None or g.keys < config.STATS_MIN_KEYS:
             return None, ""
         if self.mode == 0:
-            return g.error_rate / 15, f"{g.error_rate:.0f}%"          # 15 % = volle Farbe
+            return g.error_rate / 15, f"{g.error_rate:.0f}"           # 15 % = volle Farbe
         if g.avg_ms is None or not self.avg_ms:
             return None, ""
         pct = (g.avg_ms / self.avg_ms - 1) * 100
-        return pct / 60, f"{pct:+.0f}%"                               # +60 % = volle Farbe
+        return pct / 60, f"{pct:+.0f}"                                # +60 % = volle Farbe
 
     def paintEvent(self, _event) -> None:
         p = QPainter(self)
@@ -73,9 +102,7 @@ class KeyboardHeatmap(QWidget):
         left = (self.width() - WIDTH_UNITS * size) / 2
         top = (self.height() - HEIGHT_UNITS * size) / 2
         label_font = QFont(self.font())
-        label_font.setPixelSize(max(10, int(size * 0.36)))
-        small = QFont(self.font())
-        small.setPixelSize(max(8, int(size * 0.24)))
+        label_font.setPixelSize(max(9, int(size * 0.32)))
         high = theme.color("error" if self.mode == 0 else "accent")
         key_base, key_nodata = theme.color("surface"), theme.color("key_nodata")
         self._rects = {}
@@ -96,10 +123,11 @@ class KeyboardHeatmap(QWidget):
                      else theme.color("ink" if intensity is not None else "dim"))
             p.setFont(label_font)
             label = KEY_NAMES.get(k.id, k.label)
-            p.drawText(rect.adjusted(5, 2, -3, -2), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop, label)
+            p.drawText(rect.adjusted(4, 1, -3, -2), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop, label)
             if text:
-                p.setFont(small)
-                p.drawText(rect.adjusted(3, 2, -4, -3), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom, text)
+                # Wert unten rechts, Schrift so weit verkleinert, dass er in die Taste passt
+                p.setFont(_fitting_font(self.font(), text, rect.width() - 6, int(size * 0.34)))
+                p.drawText(rect.adjusted(3, 2, -3, -2), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom, text)
         p.end()
 
     def mouseMoveEvent(self, event) -> None:
@@ -137,9 +165,12 @@ class StatsTab(QWidget):
         self.kb_combo.setToolTip("Statistik einer Tastatur oder aller zusammen")
         self._keyboards: list = []
         self._active_layout = "qwertz"
-        for combo in (self.period_combo, self.key_combo, self.kb_combo):
+        self._stats, self._avg = cs.Stats(), None          # zuletzt geladene Daten
+        for combo in (self.period_combo, self.kb_combo):
             fit_combo(combo)
             combo.currentIndexChanged.connect(self.refresh)
+        fit_combo(self.key_combo)
+        self.key_combo.currentIndexChanged.connect(self._update_heatmap)   # Tabellen bleiben
         self.summary = QLabel()
         self.summary.setObjectName("Hint")
         self.summary.setWordWrap(True)
@@ -147,23 +178,23 @@ class StatsTab(QWidget):
         top.addWidget(self.kb_combo)
         top.addWidget(self.period_combo)
         top.addWidget(self.key_combo)
-        top.addSpacing(12)
-        top.addWidget(self.summary, 1)
+        top.addStretch(1)
 
         self.keyboard = KeyboardHeatmap()
 
-        self.chars = make_table(["", "Zeichen", "Anz.", "Fehler", "Tempo", "vs. Ø"], 4)
+        self.chars = make_table(["", "Zeichen", "Anz.", "Fehler", "Tempo", "vs. Ø"], 1)
         self.chars.setToolTip(f"Zeichen erscheinen ab {config.STATS_MIN_KEYS} Anschlägen. "
                               "Tempo = Zeit seit dem vorigen Anschlag (Pausen über "
                               f"{config.STATS_PAUSE_S:.0f} s zählen nicht).")
         self.confusions = make_table(["Soll", "Ist", "Anz."], 1)
         self.words = make_table(["", "Wort", "Anz.", "Fehler", "Quote"], 1)
         self.words.setToolTip("Anz. = Vorkommen, Fehler = davon mit mindestens einem Fehler "
-                              "(auch korrigiert)")
+                              f"(auch korrigiert). Gezeigt werden die {MAX_WORDS} Wörter mit "
+                              "den meisten Fehlern.")
         self.confusions.setToolTip("Soll = erwartetes Zeichen, Ist = stattdessen getippt")
         for t in (self.chars, self.confusions, self.words):
             t.setSelectionMode(t.SelectionMode.NoSelection)
-            t.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            t.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
             t.setWordWrap(False)
             t.horizontalHeader().setMinimumSectionSize(30)
 
@@ -176,8 +207,8 @@ class StatsTab(QWidget):
             return lay
 
         tables = QHBoxLayout()
-        tables.addLayout(column("Problemzeichen", self.chars), 9)
-        tables.addLayout(column("Verwechslungen", self.confusions), 5)
+        tables.addLayout(column("Problemzeichen", self.chars), 11)
+        tables.addLayout(column("Verwechslungen", self.confusions), 6)
         tables.addLayout(column("Problemwörter", self.words), 9)
 
         self.preset_btn = QPushButton("Auswahl als Phrasen-Preset …")
@@ -193,10 +224,26 @@ class StatsTab(QWidget):
         bottom.addWidget(self.clear_btn)
         bottom.addWidget(self.preset_btn)
 
-        layout = QVBoxLayout(self)
+        # Inhalt in einer Scrollfläche: ist das Fenster zu klein, wird gescrollt statt
+        # dass sich Tastatur und Tabellen überlappen
+        inner = QWidget()
+        inner.setObjectName("StatsInner")
+        layout = QVBoxLayout(inner)
+        layout.setContentsMargins(0, 0, 4, 0)
+        for t in (self.chars, self.confusions, self.words):
+            t.setMinimumHeight(190)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        scroll.setWidget(inner)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(scroll)
         layout.addLayout(top)
-        layout.addWidget(self.keyboard)
-        layout.addLayout(tables, 1)
+        layout.addWidget(self.summary)
+        layout.addWidget(self.keyboard, 2)
+        layout.addLayout(tables, 3)
         layout.addLayout(bottom)
 
         self.chars.sortItems(3, Qt.SortOrder.DescendingOrder)
@@ -222,13 +269,19 @@ class StatsTab(QWidget):
         kb = next((k for k in self._keyboards if k.id == self.kb_combo.currentData()), None)
         return kb.layout if kb else self._active_layout
 
+    def _update_heatmap(self) -> None:
+        """Nur die Tastaturansicht neu zeichnen (Wechsel Fehlerquote/Tempo)."""
+        st, avg = self._stats, self._avg
+        self.keyboard.set_data(cs.key_rows(st, self.keyboard.layout), avg,
+                               self.key_combo.currentIndex())
+
     def refresh(self) -> None:
         self.keyboard.layout = get_layout(self._layout_id())
         st = self.store.load(self.period_combo.currentData(),
                              keyboard=self.kb_combo.currentData() if self.kb_combo.count() else None)
         avg = cs.overall_avg_ms(st)
-        self.keyboard.set_data(cs.key_rows(st, self.keyboard.layout), avg,
-                               self.key_combo.currentIndex())
+        self._stats, self._avg = st, avg
+        self._update_heatmap()
 
         total = sum(v[0] for v in st.chars.values())
         if total == 0:
@@ -241,15 +294,16 @@ class StatsTab(QWidget):
             def grp(g: cs.Group) -> str:
                 ms = f", {g.avg_ms:.0f} ms" if g.avg_ms else ""
                 return f"{g.error_rate:.1f} % Fehler{ms}" if g.keys else "–"
-            self.summary.setText(
-                f"{total} Anschläge · {mistakes / total * 100:.1f} % Fehler · "
-                f"Ø {avg:.0f} ms pro Zeichen\n" if avg else f"{total} Anschläge\n")
-            self.summary.setText(self.summary.text() +
-                                 f"Großbuchstaben: {grp(upper)}   ·   Kleinbuchstaben: {grp(lower)}")
+            first = f"{total} Anschläge · {mistakes / total * 100:.1f} % Fehler"
+            if avg:
+                first += f" · Ø {avg:.0f} ms pro Zeichen"
+            self.summary.setText(f"{first}      Großbuchstaben: {grp(upper)}   ·   "
+                                 f"Kleinbuchstaben: {grp(lower)}")
 
-        self._fill_chars(st, avg)
-        self._fill_confusions(st)
-        self._fill_words(st)
+        for table, fill in ((self.chars, lambda: self._fill_chars(st, avg)),
+                            (self.confusions, lambda: self._fill_confusions(st)),
+                            (self.words, lambda: self._fill_words(st))):
+            _bulk_fill(table, fill)
 
     def _check_item(self, value: str) -> SortItem:
         item = SortItem("", None)
@@ -295,7 +349,7 @@ class StatsTab(QWidget):
 
     def _fill_words(self, st: cs.Stats) -> None:
         t = self.words
-        rows = cs.word_rows(st)
+        rows = cs.word_rows(st)[:MAX_WORDS]
         t.setSortingEnabled(False)
         t.setRowCount(len(rows))
         for r, (word, occ, bad) in enumerate(rows):

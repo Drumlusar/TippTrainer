@@ -24,7 +24,9 @@ def plain_spin(spin: QSpinBox) -> None:
 
 
 def fmt_preset(seconds: int) -> str:
-    return f"{seconds} s" if seconds < 60 else f"{seconds // 60} min"
+    if seconds < 60 or seconds % 60:            # 90 s bleibt „90 s“, nicht „1 min“
+        return f"{seconds} s"
+    return f"{seconds // 60} min"
 
 
 ALL_KEYBOARDS = "Alle Tastaturen"

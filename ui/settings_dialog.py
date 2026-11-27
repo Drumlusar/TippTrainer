@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox,
 from storage.app_settings import AppSettings
 from storage.keyboards import KeyboardStore
 from ui import theme, units
-from core.keyboard_layout import LAYOUTS
+from core.keyboard_layout import IS_MAC, LAYOUTS
 from ui.keyboard_view import MODES as KEYBOARD_MODES
 from ui.widgets import fit_combo, plain_spin
 
@@ -96,7 +96,14 @@ class SettingsDialog(QDialog):
                 kg.addLayout(item, row, 1)
             else:
                 kg.addWidget(item, row, 1, Qt.AlignmentFlag.AlignLeft)
-        kg.addWidget(kb_hint, 3, 0, 1, 2)
+        self.combos_check = QCheckBox("Lösch-Kombinationen erlauben: " + (
+            "⌥⌫ oder Ctrl+⌫ löscht ein Wort, ⌘⌫ bis zum Zeilenanfang" if IS_MAC
+            else "Strg+⌫ löscht ein Wort"))
+        self.combos_check.setChecked(settings.delete_combos)
+        self.combos_check.setToolTip("Nur im Computer-Modus. Wirkt wie mehrmals Backspace: "
+                                     "gelöschte Fehler gelten als korrigiert.")
+        kg.addWidget(self.combos_check, 3, 0, 1, 2)
+        kg.addWidget(kb_hint, 4, 0, 1, 2)
         kg.setColumnStretch(1, 1)
 
         # --- Tempo-Cursor ------------------------------------------------------------------
@@ -151,6 +158,7 @@ class SettingsDialog(QDialog):
         s.text_size = self.text_spin.value()
         s.ui_scale = self.scale_combo.currentData()
         s.keyboard_mode = self.keyboard_combo.currentData()
+        s.delete_combos = self.combos_check.isChecked()
         for kid, layout in self._layouts.items():
             self.keyboards.update(kid, layout=layout)
         if self.kb_select.currentData():

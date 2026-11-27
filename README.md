@@ -11,8 +11,10 @@ Die Oberfläche ist deutsch, geübt werden kann mit deutschen und englischen Tex
 - **Phrasen-Modus:** eigene Zeilen (Wörter, Buchstabenfolgen, Sätze) werden in Schleife geübt, mit Auswertung je Phrase und speicherbaren Presets. Mitgelieferte Vorlagen: die häufigsten Bigramme (Buchstabenpaare) und schwierige Wörter, jeweils Deutsch und Englisch.
 - **Bildschirmtastatur** (Layout QWERTZ, QWERTY oder Dvorak, wahlweise): zeigt die Taste für das nächste Zeichen samt Shift bzw. AltGr/⌥ an oder lässt gedrückte Tasten kurz aufleuchten (grün richtig, rot falsch), oder beides.
 - **Feststelltasten-Hinweis:** Tippen Sie Großbuchstaben ohne Shift, erscheint „FESTSTELLTASTE AKTIV“.
+- **Vorauslesen** (eigener Reiter): Es ist immer ein Wort zu sehen; getippt wird das vorherige aus dem Gedächtnis. Start per Tastendruck mit 3-s-Countdown, auf Zeit, Fehler blinken rot und setzen das Wort zurück. Bestwert je Einstellung.
 - **Live-Anzeige:** Tempo in Anschlägen pro Minute (A/min) oder Wörtern pro Minute (W/min = A/min / 5), Fehler und Zeit.
-- **Eingabemodi:** Computer (Backspace erlaubt, korrigierte Fehler zählen weiter mit) oder Schreibmaschine (kein Backspace).
+- **Eingabemodi:** Computer (Backspace erlaubt, korrigierte Fehler zählen weiter mit) oder Schreibmaschine (kein Backspace). Im Computer-Modus funktionieren auch die üblichen Lösch-Kombinationen: Mac ⌥⌫ oder Ctrl+⌫ (Wort) und ⌘⌫ (bis Zeilenanfang), Windows/Linux Strg+⌫ (Wort); abschaltbar in den Einstellungen.
+- **Mitgelieferte Texte:** 43 selbst geschriebene Übungstexte – kurze Texte in drei Schwierigkeitsstufen (Deutsch: `leicht_`, `mittel_`, `schwer_`; Englisch: `easy_`, `medium_`, `hard_`) und je sechs lange Texte mit 2.400–2.900 Zeichen (`lang_de_`, `lang_en_`, jeweils dieselben Themen in beiden Sprachen).
 - **Zeitlimit** (15 s bis 10 min oder frei) oder Text bis zum Ende tippen.
 - **Tempo-Cursor:** ein zweiter, grauer Cursor läuft mit einem Zieltempo (z. B. 100 W/min) durch den Text. Liegt er vor Ihrem Cursor, sind Sie langsamer als das Ziel.
 - **Death by Mistake:** Die Runde endet beim ersten Fehler, die Leertaste startet denselben Text neu.

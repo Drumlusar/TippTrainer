@@ -23,8 +23,6 @@ def ev(key, text="", mods=M.NoModifier, repeat=False):
     (ev(K.Key_Return), "\n"),
     (ev(K.Key_Enter), "\n"),
     (ev(K.Key_Backspace), "BACKSPACE"),
-    (ev(K.Key_Backspace, mods=M.AltModifier), None),             # Mac: Wort löschen
-    (ev(K.Key_Backspace, mods=M.ControlModifier), None),         # Win: Wort löschen
     (ev(K.Key_A, "a", M.ControlModifier), None),                 # Strg/Cmd+A
     (ev(K.Key_Q, "@", M.ControlModifier | M.AltModifier), "@"),  # Windows-AltGr
     (ev(K.Key_L, "@", M.AltModifier), "@"),                      # Mac: Option+L
@@ -51,3 +49,16 @@ def test_tastenzuordnung(event, erwartet):
 def test_feststelltaste_erkennen(text, mods, erwartet):
     from ui.typing_view import caps_from_event
     assert caps_from_event(text, mods) is erwartet
+
+
+@pytest.mark.parametrize("mac, mods, erwartet", [
+    (True, M.AltModifier, "DEL_WORD"),          # Mac ⌥⌫
+    (True, M.ControlModifier, "DEL_LINE"),      # Mac ⌘⌫ (Qt: ⌘ = Control)
+    (True, M.MetaModifier, "DEL_WORD"),         # Mac Ctrl+⌫ (Qt: Ctrl = Meta) -> Wort
+    (False, M.ControlModifier, "DEL_WORD"),     # Windows Strg+⌫
+    (False, M.AltModifier, "DEL_WORD"),
+    (False, M.ControlModifier | M.AltModifier, "DEL_WORD"),
+])
+def test_loesch_kombinationen(mac, mods, erwartet):
+    assert key_to_input(ev(K.Key_Backspace, mods=mods), True, mac) == erwartet
+    assert key_to_input(ev(K.Key_Backspace, mods=mods), False, mac) is None   # abgeschaltet

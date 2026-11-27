@@ -258,3 +258,41 @@ def test_tod_mit_zeitlimit_behaelt_folgetext_fuer_kontext():
     r = c.result()
     assert r.target_text == target[:32]          # 2 getippt + 30 Folgezeichen
     assert r.last_error.position == 1
+
+
+# --- Lösch-Kombinationen (⌥⌫ / ⌘⌫ / Strg+⌫) -----------------------------------------
+
+def test_wort_loeschen():
+    c = make(texts=[RawText("a.txt", "Das ist gut")])
+    t = tippe(c, "Das ist gx")                  # Fehler im letzten Wort
+    assert c.on_delete("word", now=t) is True
+    assert c.engine.pos == 8                    # Cursor vor "gut"
+    assert c.engine.errors == 0 and c.engine.mistakes == 1   # Fehler gilt als korrigiert
+    t = tippe(c, "gut", t)
+    r = c.result()
+    assert r.errors == 0 and r.char_states[9] is CharState.CORRECTED
+
+
+def test_wort_loeschen_ueberspringt_leerzeichen():
+    c = make(texts=[RawText("a.txt", "Das ist gut")])
+    t = tippe(c, "Das ist ")                    # Cursor direkt hinter dem Leerzeichen
+    c.on_delete("word", now=t)
+    assert c.engine.pos == 4                    # "ist " gelöscht -> vor "ist"
+    c.on_delete("word", now=t)
+    assert c.engine.pos == 0
+    assert c.on_delete("word", now=t) is False  # am Anfang passiert nichts
+
+
+def test_zeile_loeschen():
+    c = make(texts=[RawText("a.txt", "eins zwei\ndrei vier")])
+    t = tippe(c, "eins zwei\ndrei v")
+    c.on_delete("line", now=t)
+    assert c.engine.pos == 10                   # Anfang der zweiten Zeile
+    c.on_delete("line", now=t)
+    assert c.engine.pos == 0                    # Zeilenumbruch und erste Zeile
+
+
+def test_loeschen_nicht_bei_schreibmaschine():
+    c = make(input_mode=InputMode.TYPEWRITER, texts=[RawText("a.txt", "Das ist gut")])
+    t = tippe(c, "Das ist")
+    assert c.on_delete("word", now=t) is False and c.engine.pos == 7

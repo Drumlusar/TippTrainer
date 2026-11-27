@@ -19,6 +19,9 @@ daten/profile.json
 daten/phrasen_presets.json
 *.tmp
 
+# Große Wortlisten aus fremden Quellen (Lizenz GPL-3.0, Monkeytype) – nur lokal
+daten/wortlisten/deutsch_250k.txt
+
 # Texte: nur die mitgelieferten Übungstexte veröffentlichen.
 # Selbst hinzugefügte Texte (z. B. Liedtexte oder Artikel, die urheberrechtlich
 # geschützt sein können) bleiben automatisch privat.
@@ -42,4 +45,28 @@ daten/texte/*
 !daten/texte/lang_en_citypark.txt
 !daten/texte/lang_en_library.txt
 !daten/texte/lang_en_practice.txt
+!daten/texte/easy_sloth.txt
+!daten/texte/easy_honey.txt
+!daten/texte/easy_moon.txt
+!daten/texte/easy_octopus.txt
+!daten/texte/medium_eiffel.txt
+!daten/texte/medium_coffee.txt
+!daten/texte/medium_keyboard.txt
+!daten/texte/medium_forest.txt
+!daten/texte/hard_dictionary.txt
+!daten/texte/hard_heart.txt
+!daten/texte/hard_sixty.txt
+!daten/texte/hard_water.txt
+!daten/texte/leicht_igel.txt
+!daten/texte/leicht_regen.txt
+!daten/texte/mittel_fahrrad.txt
+!daten/texte/mittel_bienen.txt
+!daten/texte/schwer_vulkan.txt
+!daten/texte/schwer_zeitzonen.txt
+!daten/texte/lang_de_kochen.txt
+!daten/texte/lang_en_cooking.txt
+!daten/texte/lang_de_bahnreise.txt
+!daten/texte/lang_en_trainjourney.txt
+!daten/texte/lang_de_schlaf.txt
+!daten/texte/lang_en_sleep.txt
 ui/pfeile/

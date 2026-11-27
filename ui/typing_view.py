@@ -6,6 +6,7 @@ from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 import config
+from core.keyboard_layout import IS_MAC
 from core.models import KeyOutcome
 from core.session import SessionController, SessionState
 from ui import units
@@ -18,14 +19,22 @@ def fmt_time(seconds: float) -> str:
     return f"{s // 60}:{s % 60:02d}"
 
 
-def key_to_input(event: QKeyEvent) -> str | None:
-    """Übersetzt ein Tastenereignis in das Eingabezeichen, "BACKSPACE" oder None (ignorieren).
+DEL_WORD, DEL_LINE = "DEL_WORD", "DEL_LINE"
+
+
+def key_to_input(event: QKeyEvent, combos: bool = True, mac: bool = IS_MAC) -> str | None:
+    """Übersetzt ein Tastenereignis in das Eingabezeichen, "BACKSPACE", "DEL_WORD",
+    "DEL_LINE" oder None (ignorieren).
 
     Modifier-Regeln (Qt auf macOS: Cmd = Control, Ctrl = Meta):
       - Strg/Cmd + Taste -> ignorieren (Kürzel)
       - Strg + Alt       -> AltGr unter Windows -> Zeichen zulassen
       - Alt/Option allein -> zulassen (Mac: Option+L = @)
-      - Backspace mit Strg/Alt/Cmd (Wort löschen) -> ignorieren
+      - Lösch-Kombinationen (wenn combos=True, Einstellung):
+          Mac:          ⌥⌫ oder Ctrl+⌫ = Wort löschen,  ⌘⌫ = bis Zeilenanfang löschen
+                        (Qt auf dem Mac meldet die Ctrl-Taste als Meta, ⌘ als Control)
+          Windows/Linux: Strg+⌫ oder Alt+⌫ = Wort löschen
+        sonst werden Backspace-Kombinationen ignoriert.
     """
     mods = event.modifiers()
     ctrl = bool(mods & Qt.KeyboardModifier.ControlModifier)
@@ -34,7 +43,17 @@ def key_to_input(event: QKeyEvent) -> str | None:
     key = event.key()
 
     if key == Qt.Key.Key_Backspace:
-        return None if (ctrl or alt or meta) else "BACKSPACE"
+        if not (ctrl or alt or meta):
+            return "BACKSPACE"
+        if not combos:
+            return None
+        if mac:
+            if ctrl and not (alt or meta):
+                return DEL_LINE                 # ⌘⌫ (Qt meldet ⌘ als Control)
+            if (alt or meta) and not ctrl:
+                return DEL_WORD                 # ⌥⌫ oder Ctrl+⌫ (Ctrl kommt als Meta an)
+            return None
+        return DEL_WORD if (ctrl or alt) and not meta else None
     if event.isAutoRepeat():
         return None                      # gedrückt gehaltene Zeichentaste zählt nicht mehrfach
     if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
@@ -85,6 +104,7 @@ class TypingView(QWidget):
         # getippten Buchstaben erschlossen: Großbuchstabe ohne Shift (oder klein mit Shift)
         # -> Feststelltaste an. Bis zum ersten Buchstaben ist er unbekannt (None).
         self.caps_on: bool | None = None
+        self.delete_combos = True       # ⌥⌫ / ⌘⌫ bzw. Strg+⌫ (Einstellung)
         self.caps_label = QLabel("FESTSTELLTASTE AKTIV")
         self.caps_label.setObjectName("CapsWarning")
         self.caps_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -177,12 +197,15 @@ class TypingView(QWidget):
         self._update_caps(event)
         if self.controller.state is SessionState.ENDED:
             return
-        value = key_to_input(event)
+        value = key_to_input(event, self.delete_combos)
         if value is None:
             event.ignore()
             return
         if value == "BACKSPACE":
             self.controller.on_backspace()
+            self.keyboard.flash("BACKSPACE", True)
+        elif value in (DEL_WORD, DEL_LINE):
+            self.controller.on_delete("word" if value == DEL_WORD else "line")
             self.keyboard.flash("BACKSPACE", True)
         else:
             was_waiting = self.controller.state is SessionState.WAITING

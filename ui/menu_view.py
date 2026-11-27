@@ -21,17 +21,19 @@ from ui.highscore_tab import HighscoreTab
 from ui import units
 from ui.phrase_tab import PhraseTab
 from ui.progress_tab import ProgressTab
+from ui.read_ahead_tab import ReadAheadTab
 from ui.stats_tab import StatsTab
 from ui.run_list import (FILTER_ALL, FILTER_DEATH, FILTER_NORMAL, FILTER_PINNED,
                          RunList)
 from ui.widgets import ALL_KEYBOARDS, fill_keyboard_combo, fit_combo
 from ui.training_tab import TrainingTab
 
-TAB_TRAINING, TAB_PHRASES, TAB_HISTORY, TAB_HIGHSCORES = range(4)
+TAB_TRAINING, TAB_PHRASES, TAB_READ_AHEAD, TAB_HISTORY, TAB_HIGHSCORES = range(5)
 
 
 class MenuView(QWidget):
     start_requested = Signal(object)     # SessionSettings
+    read_ahead_requested = Signal(object)    # ReadAheadSettings
     open_run_requested = Signal(str)     # Run-ID
     pin_run_requested = Signal(str, bool)
     unit_changed = Signal(str)
@@ -88,6 +90,8 @@ class MenuView(QWidget):
         self.phrases = PhraseTab(presets if presets is not None else PresetStore())
         self.training.start_requested.connect(self.start_requested.emit)
         self.phrases.start_requested.connect(self.start_requested.emit)
+        self.read_ahead = ReadAheadTab(library)
+        self.read_ahead.start_requested.connect(self.read_ahead_requested.emit)
 
         # Verlauf
         self.run_list = RunList()
@@ -122,6 +126,7 @@ class MenuView(QWidget):
         self.tabs.setObjectName("MenuTabs")
         self.tabs.addTab(self.training, "Training")
         self.tabs.addTab(self.phrases, "Phrasen")
+        self.tabs.addTab(self.read_ahead, "Vorauslesen")
         self.tabs.addTab(history, "Verlauf")
         self.highscores = HighscoreTab(penalty)
         self.tabs.addTab(self.highscores, "Highscores")
@@ -163,11 +168,14 @@ class MenuView(QWidget):
             self.training.try_start()
         elif tab == TAB_PHRASES:
             self.phrases.try_start()
+        elif tab == TAB_READ_AHEAD:
+            self.read_ahead.try_start()
 
     # --- von außen ------------------------------------------------------------------------
 
     def set_library(self, library: TextLibrary) -> None:
         self.training.set_library(library)
+        self.read_ahead.set_library(library)
 
     def set_runs(self, runs, penalty: int = config.SCORE_PENALTY,
                  record_whens: set[str] = frozenset()) -> None:

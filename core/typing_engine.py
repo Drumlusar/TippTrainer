@@ -88,6 +88,34 @@ class TypingEngine:
         """Anzahl Fehler, die per Backspace korrigiert wurden."""
         return self.mistakes - self.errors
 
+    def word_start(self) -> int:
+        """Ziel für „Wort löschen“ (Mac ⌥⌫, Windows Strg+⌫), wie in Texteditoren:
+        erst Leerzeichen/Zeilenumbrüche direkt hinter dem Cursor überspringen, dann bis
+        zum Wortanfang. Beispiel: "Das ist gut |" -> Cursor vor "gut"."""
+        j = self.pos
+        while j > 0 and self.target[j - 1] in " \n":
+            j -= 1
+        while j > 0 and self.target[j - 1] not in " \n":
+            j -= 1
+        return j
+
+    def line_start(self) -> int:
+        """Ziel für „bis Zeilenanfang löschen“ (Mac ⌘⌫). Steht der Cursor schon am
+        Zeilenanfang, wird der Zeilenumbruch davor mitgelöscht (wie auf dem Mac)."""
+        j = self.pos
+        if j > 0 and self.target[j - 1] == "\n":
+            j -= 1
+        while j > 0 and self.target[j - 1] != "\n":
+            j -= 1
+        return j
+
+    def delete_back_to(self, position: int) -> bool:
+        """Mehrere Zeichen auf einmal löschen – wirkt wie entsprechend viele Backspaces."""
+        if self.input_mode is InputMode.TYPEWRITER or position >= self.pos:
+            return False
+        self.rewind_to(position)
+        return True
+
     def rewind_to(self, position: int) -> None:
         """Cursor auf eine frühere Position zurücksetzen (Phrase neu beginnen).
         Alles dahinter wird wieder „noch zu tippen“; stehende Fehler dort werden

@@ -522,6 +522,7 @@ Jede Phase ist für sich testbar und in kleinen Schritten machbar.
 - Zusammenfassung inkl. Großbuchstaben vs. Kleinbuchstaben (Shift-Problem).
 - Tabellen: Problemzeichen (Groß/Klein getrennt, ab 20 Anschlägen), Verwechslungen (Soll → Ist), Problemwörter (Wort mit mind. einem Fehler, auch korrigiert). Alle sortierbar.
 - Häkchen + „Auswahl als Phrasen-Preset …“ legt ein Preset für den Reiter Phrasen an.
+- Darstellung: Zusammenfassung in eigener Zeile, Tastaturansicht wächst mit dem Fenster, Werte auf den Tasten ohne %-Zeichen und mit automatisch verkleinerter Schrift (die Einheit steht in der Auswahl). Ist das Fenster zu klein, wird der Reiter gescrollt statt dass sich Elemente überlappen. Problemwörter: höchstens die 300 mit den meisten Fehlern; Tabellen werden in einem Rutsch gefüllt (Spaltenbreiten nur einmal berechnet).
 
 **Erfassung:** pro Runde ein Anschlagsprotokoll (erwartet, getippt, Abstand zum vorigen Anschlag/Backspace) → Tagessummen in `daten/verlauf/statistik.json`. Tempo nur für richtige Anschläge, Pausen > 2 s ausgenommen. Es zählen Texte und Zufällige Wörter (keine Phrasen, keine per Esc abgebrochenen Runden).
 
@@ -595,7 +596,27 @@ Einstellung „Bildschirmtastatur“: Aus / Nächste Taste zeigen / Gedrückte T
 
 ---
 
-## 19. Mögliche spätere Erweiterungen
+## 19. Erweiterung: Lösch-Kombinationen und weitere Texte
+
+**Lösch-Kombinationen** (nur Computer-Modus, Einstellung „Lösch-Kombinationen erlauben“, Standard an):
+- Mac: ⌥⌫ oder Ctrl+⌫ = Wort löschen, ⌘⌫ = bis Zeilenanfang löschen (Qt auf dem Mac meldet die Ctrl-Taste als Meta und ⌘ als Control). Windows/Linux: Strg+⌫ (oder Alt+⌫) = Wort löschen.
+- Wortgrenzen wie in Texteditoren, bezogen auf den Vorlagetext: erst Leerzeichen/Zeilenumbrüche direkt hinter dem Cursor, dann bis zum Wortanfang („Das ist gut|“ -> vor „gut“; „Das ist |“ -> vor „ist“). ⌘⌫ am Zeilenanfang löscht den Zeilenumbruch davor mit.
+- Wirkung wie entsprechend viele Backspaces (`TypingEngine.delete_back_to`): stehende Fehler im gelöschten Bereich zählen nicht mehr, bleiben aber als gemachte (korrigierte) Fehler erhalten; zählt nicht als Anschlag.
+
+**Texte:** Englische Kurztexte in drei Stufen (`easy_`, `medium_`, `hard_`, je 4), sechs weitere deutsche Kurztexte und je drei weitere lange Texte (Kochen, Bahnreise, Schlaf) in beiden Sprachen. Alle selbst geschrieben und in der Freigabeliste der `.gitignore`.
+
+---
+
+## 20. Erweiterung: Modus „Vorauslesen“
+
+Eigener Reiter mit Wortliste, Filtern (Kleinbuchstaben, Wortlänge) und Zeit; Logik in `core/read_ahead.py` (ohne Qt, getestet), Ansicht in `ui/read_ahead_view.py`.
+- Ablauf: Tastendruck -> 3-s-Countdown, dabei ist schon das erste Wort zu sehen. Danach gilt immer: angezeigt wird Wort i+1, getippt wird Wort i aus dem Gedächtnis, abgeschlossen mit der Leertaste.
+- Fehler (falsches Zeichen, Leertaste zu früh, zu viele Zeichen): Fläche blinkt 0,4 s rot, das angefangene Wort wird gelöscht, darunter steht „Falsch – gesucht war: …“, bis das Wort richtig getippt ist. Kein Backspace, keine Lösch-Kombinationen. Leertaste vor einem Wort wird ignoriert.
+- Auswertung nach Zeitablauf: Wörter, Tempo (nur fertige Wörter inkl. Leertaste), Fehler, Genauigkeit (richtige Anschläge / alle). Bestwert (Tempo) je Kombination aus Liste, Zeit und Filtern in `einstellungen.json`; die Runden fließen nicht in Verlauf, Highscores und Statistik ein. Leertaste/Enter = neue Runde, Esc = Menü.
+
+---
+
+## 21. Mögliche spätere Erweiterungen
 
 Diese Punkte gehören nicht zur ersten Version.
 

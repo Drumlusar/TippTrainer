@@ -285,3 +285,6 @@ QLabel#CapsWarning {
     font-size: 14px;
     font-weight: 700;
 }
+
+QLabel#ReadAheadTyped { color: @ink; font-size: 22px; padding: 4px; }
+QLabel#ReadAheadHint  { color: @error; font-size: 17px; font-weight: 600; padding: 2px; }

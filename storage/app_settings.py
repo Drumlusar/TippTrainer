@@ -129,3 +129,12 @@ class AppSettings:
     @keyboard_layout.setter
     def keyboard_layout(self, value: str) -> None:
         self.set("tastaturlayout", value)
+
+    @property
+    def delete_combos(self) -> bool:
+        """Tastenkombinationen zum Löschen (Mac ⌥⌫ / ⌘⌫, Windows Strg+⌫) erlaubt."""
+        return bool(self.get("loesch_kombinationen", True))
+
+    @delete_combos.setter
+    def delete_combos(self, value: bool) -> None:
+        self.set("loesch_kombinationen", bool(value))
