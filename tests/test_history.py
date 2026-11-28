@@ -32,10 +32,11 @@ def test_zeile_wie_im_plan():
         "apm_durchschnitt": "248,0",
         "apm_spitze": "291,0",
         "apm_netto": "246,0",                  # (250 Zeichen - 4 Fehler) / 1 min
-        "punkte": "188,0",                     # (248 - 10 × 6 Fehler gesamt) / 1 min
+        "punkte": "210,0",                     # (250 Zeichen - 10 × 4 stehende Fehler) / 1 min
         "profil": "",
         "konsistenz_prozent": "",
         "tastatur": "",
+        "zeichen": "250",
     }
 
 
@@ -84,7 +85,7 @@ def test_nicht_schreibbar(tmp_path):
 
 def test_alte_datei_wird_auf_neue_spalten_umgestellt(tmp_path):
     p = tmp_path / "s.csv"
-    alt = history.COLUMNS[:-5]                       # älteres Format ohne die letzten Spalten
+    alt = history.COLUMNS[:-6]                       # älteres Format ohne die letzten Spalten
     p.write_bytes(("﻿" + ";".join(alt) + "\n" + ";".join(["x"] * len(alt)) + "\n").encode("utf-8"))
     assert history.append(result(), p, WHEN)
     rows = history.load_recent(p, n=10)

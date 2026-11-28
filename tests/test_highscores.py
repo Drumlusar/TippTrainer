@@ -4,7 +4,9 @@ import pytest
 
 from core.models import (CharState, InputMode, SessionEnd, SessionResult,
                          SessionSettings, SourceMode)
-from core.scoring import score
+from dataclasses import replace
+
+from core.scoring import result_score, score
 from storage import highscores as hs
 from storage import history
 from storage.run_store import RunStore
@@ -15,7 +17,21 @@ T = datetime(2026, 11, 1, 13, 0, 0)
 # --- Punkte ----------------------------------------------------------------------
 
 def test_punkte_beispiel():
-    assert score(300, 10, 60.0, penalty=10) == pytest.approx(200)
+    assert score(300, 4, 60.0, penalty=10) == pytest.approx(260)   # 300 Zeichen, 4 stehende Fehler
+
+
+def test_ausgebesserte_fehler_kosten_keine_punkte():
+    # 10 Fehler gemacht, alle ausgebessert -> 0 stehende Fehler -> volle Punkte
+    r = result(keystrokes=310, errors=0, mistakes=10)
+    r = replace(r, typed_chars=300)
+    assert result_score(r, 10) == pytest.approx(300)
+
+
+def test_aeltere_zeilen_ohne_zeichenspalte():
+    # 310 Anschläge, 10 ausgebessert -> etwa 300 Zeichen im Text
+    a = hs.Attempt("2026-11-01 10:00:00", "a.txt", 310, 10, 0, 60.0, 310.0, None,
+                   "Computer", False)
+    assert a.text_chars == 300 and a.points(10) == pytest.approx(300)
 
 
 def test_keine_minuspunkte():
@@ -56,9 +72,9 @@ def test_zaehlt(r, zaehlt):
 def csv(tmp_path):
     p = tmp_path / "s.csv"
     runs = [
-        (result(names=("a.txt",), keystrokes=300, errors=0, mistakes=10), 0),   # 200 P
+        (result(names=("a.txt",), keystrokes=270, errors=1, mistakes=10), 0),   # 260 P
         (result(names=("a.txt",), keystrokes=280, errors=0, mistakes=0), 1),    # 280 P
-        (result(names=("a.txt",), keystrokes=320, errors=2, mistakes=4,
+        (result(names=("a.txt",), keystrokes=300, errors=2, mistakes=4,
                 mode=InputMode.TYPEWRITER), 2),                                  # 280 P (später)
         (result(names=("b.txt",), keystrokes=200, errors=1, mistakes=1, dbm=True), 3),  # 190 P
         (result(names=("b.txt",), time_limit=60), 4),                            # zählt nicht
@@ -76,13 +92,13 @@ def test_versuche_und_mistakes(csv):
 
 def test_rangliste_gleichstand_frueherer_gewinnt(csv):
     top = hs.top(hs.load_attempts(csv), "a.txt", penalty=10)
-    assert [round(a.points(10)) for a in top] == [280, 280, 200]
+    assert [round(a.points(10)) for a in top] == [280, 280, 260]
     assert top[0].input_mode == "Computer"
 
 
 def test_strafe_aendert_reihenfolge(csv):
     top = hs.top(hs.load_attempts(csv), "a.txt", penalty=0)
-    assert top[0].keystrokes == 320
+    assert top[0].keystrokes == 300           # ohne Strafe zählt nur die Textlänge
 
 
 def test_filter(csv):

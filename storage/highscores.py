@@ -36,9 +36,25 @@ class Attempt:
     dbm: bool
     profile: str = ""
     keyboard: str = "standard"     # Tastatur-ID; ältere Runden ohne Angabe -> „standard“
+    chars: int = -1                # Zeichen im Text; -1 = ältere Zeile ohne diese Spalte
+
+    @property
+    def text_chars(self) -> int:
+        """Zeichen im fertigen Text. Ältere Zeilen kennen sie nicht: dort Anschläge minus
+        ausgebesserte Fehler (jede Korrektur = ein falscher Anschlag zusätzlich)."""
+        if self.chars >= 0:
+            return self.chars
+        return max(0, self.keystrokes - (self.mistakes - self.errors))
 
     def points(self, penalty: int) -> float:
-        return score(self.keystrokes, self.mistakes, self.duration_s, penalty)
+        return score(self.text_chars, self.errors, self.duration_s, penalty)
+
+
+def _chars(row: dict[str, str]) -> int:
+    try:
+        return int(row["zeichen"]) if row.get("zeichen") else -1
+    except ValueError:
+        return -1
 
 
 def from_row(row: dict[str, str]) -> Attempt | None:
@@ -69,6 +85,7 @@ def from_row(row: dict[str, str]) -> Attempt | None:
         dbm=row.get("death_by_mistake") == "ja",
         profile=row.get("profil", "") or "",
         keyboard=row.get("tastatur") or "standard",
+        chars=_chars(row),
     )
 
 
@@ -92,7 +109,7 @@ def profile_attempt(row: dict[str, str]) -> Attempt | None:
                    parse_num(row.get("dauer_s", "")), parse_num(row.get("apm_durchschnitt", "")),
                    parse_num(net) if net else None, row.get("eingabemodus", ""),
                    row.get("death_by_mistake") == "ja", profile,
-                   row.get("tastatur") or "standard")
+                   row.get("tastatur") or "standard", _chars(row))
 
 
 def load_profile_attempts(path: Path = config.HISTORY_FILE) -> list[Attempt]:

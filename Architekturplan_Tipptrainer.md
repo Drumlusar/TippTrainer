@@ -505,7 +505,7 @@ Jede Phase ist für sich testbar und in kleinen Schritten machbar.
 
 ## 12. Erweiterung: Punkte und Highscores
 
-**Punkte** = (Anschläge − Strafe × Fehler) / Minuten, nie unter 0. Fehler = alle gemachten Fehler inkl. korrigierter. Strafe Standard 10 Anschläge, einstellbar im Reiter Highscores (`daten/einstellungen.json`). Beispiel: 300 Anschläge, 10 Fehler, 1 min → 200 Punkte. Die Punkte werden immer aus Anschlägen/Fehlern/Dauer der CSV neu berechnet, eine geänderte Strafe gilt rückwirkend.
+**Punkte** = (Zeichen im Text − Strafe × stehende Fehler) / Minuten, nie unter 0. Ausgebesserte Fehler kosten keine Punkte, nur die Zeit fürs Ausbessern; gelöschte und neu getippte Zeichen zählen nicht doppelt (deshalb Zeichen im fertigen Text statt Anschläge). Strafe Standard 10 Zeichen, einstellbar im Reiter Highscores (`daten/einstellungen.json`). Beispiel: 300 Zeichen in 1 min, 10 Fehler gemacht, davon 4 stehen geblieben → 260 Punkte. Die Punkte werden immer aus der CSV neu berechnet, eine geänderte Strafe gilt rückwirkend. Seit dieser Regel speichert die CSV die Spalte „zeichen“; für ältere Zeilen wird sie geschätzt als Anschläge − ausgebesserte Fehler. (Bis November 2026 galt: (Anschläge − Strafe × alle Fehler inkl. ausgebesserter) / Minuten.)
 
 **Reiter Highscores:** oben alle Textdateien (auch ungeübte) mit Bestwert, A/min, Fehler, Versuche, zuletzt geübt; unten Top 10 des gewählten Texts (Punkte, A/min, Netto, Fehler, Zeit, Eingabe, Death by Mistake, Datum). Beide Tabellen sortierbar; Filter Eingabe (alle/Computer/Schreibmaschine) und Death by Mistake (egal/nur mit/nur ohne). Klick auf einen Eintrag öffnet seine Auswertung.
 
@@ -612,7 +612,7 @@ Einstellung „Bildschirmtastatur“: Aus / Nächste Taste zeigen / Gedrückte T
 Eigener Reiter mit Wortliste, Filtern (Kleinbuchstaben, Wortlänge) und Zeit; Logik in `core/read_ahead.py` (ohne Qt, getestet), Ansicht in `ui/read_ahead_view.py`.
 - Ablauf: Tastendruck -> 3-s-Countdown, dabei ist schon das erste Wort zu sehen. Danach gilt immer: angezeigt wird Wort i+1, getippt wird Wort i aus dem Gedächtnis, abgeschlossen mit der Leertaste.
 - Fehler (falsches Zeichen, Leertaste zu früh, zu viele Zeichen): Fläche blinkt 0,4 s rot, das angefangene Wort wird gelöscht, darunter steht „Falsch – gesucht war: …“, bis das Wort richtig getippt ist. Kein Backspace, keine Lösch-Kombinationen. Leertaste vor einem Wort wird ignoriert.
-- Auswertung nach Zeitablauf: Wörter, Tempo (nur fertige Wörter inkl. Leertaste), Fehler, Genauigkeit (richtige Anschläge / alle). Bestwert (Tempo) je Kombination aus Liste, Zeit und Filtern in `einstellungen.json`; die Runden fließen nicht in Verlauf, Highscores und Statistik ein. Leertaste/Enter = neue Runde, Esc = Menü.
+- Auswertung nach Zeitablauf: Wörter, Tempo (nur fertige Wörter inkl. Leertaste), Fehler, Genauigkeit (richtige Anschläge / alle). Jede Runde (mit mindestens einem Anschlag) wird in `daten/verlauf/vorauslesen.csv` gespeichert (`storage/read_ahead_store.py`; Semikolon, Dezimalkomma, mit Tastatur-ID). Der Reiter zeigt darunter „Bestwerte je Einstellung“ (Bestwert, Ø Tempo, Ø Genauigkeit, Runden, zuletzt) und die letzten 30 Runden; die gerade gewählte Einstellung ist gold markiert. Bestwerte aus der Zeit vor dem Rundenverlauf (`vorauslesen_rekorde` in `einstellungen.json`) werden übernommen (Runden „–“). Die Runden fließen nicht in Verlauf, Highscores und den Reiter Statistik ein. Leertaste/Enter = neue Runde, Esc = Menü.
 
 ---
 

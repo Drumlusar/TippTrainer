@@ -101,9 +101,9 @@ class HighscoreTab(QWidget):
         self.penalty_spin = QSpinBox()
         self.penalty_spin.setRange(0, 100)
         self.penalty_spin.setValue(penalty)
-        self.penalty_spin.setSuffix(" Anschläge")
-        self.penalty_spin.setToolTip("Punkte = (Anschläge − Strafe × Fehler) / Minuten, nie unter 0.\n"
-                                     "Fehler = alle gemachten Fehler, auch korrigierte.")
+        self.penalty_spin.setSuffix(" Zeichen")
+        self.penalty_spin.setToolTip("Punkte = (Zeichen im Text − Strafe × stehende Fehler) / Minuten, "
+                                     "nie unter 0.\nAusgebesserte Fehler kosten keine Punkte, nur Zeit.")
         self.kb_combo = QComboBox()
         self.kb_combo.addItem(ALL_KEYBOARDS, None)
         for combo in (self.input_combo, self.dbm_combo, self.kb_combo):

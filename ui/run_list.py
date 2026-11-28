@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QFrame, QGridLayout, QLabel, QScrollArea,
                                QToolButton, QVBoxLayout, QWidget)
 
 from core.models import SessionEnd, SourceMode
-from core.scoring import score
+from core.scoring import result_score
 from ui import units
 from ui import theme
 from storage.run_store import StoredRun
@@ -101,7 +101,7 @@ class RunRow(QFrame):
         word_html = (f'<span style="color:{color}; font-weight:600;">{word}</span>'
                      if color else word)
         r = run.result
-        points = score(r.keystrokes, r.mistakes, r.duration_s, penalty)
+        points = result_score(r, penalty)
         l_bottom.setText(bottom.replace("  ", "&nbsp; ")
                          + f"{points:.0f} Punkte&nbsp; ·&nbsp; " + word_html)
         self.record_badge = QLabel("REKORD")

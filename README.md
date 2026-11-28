@@ -11,7 +11,7 @@ Die Oberfläche ist deutsch, geübt werden kann mit deutschen und englischen Tex
 - **Phrasen-Modus:** eigene Zeilen (Wörter, Buchstabenfolgen, Sätze) werden in Schleife geübt, mit Auswertung je Phrase und speicherbaren Presets. Mitgelieferte Vorlagen: die häufigsten Bigramme (Buchstabenpaare) und schwierige Wörter, jeweils Deutsch und Englisch.
 - **Bildschirmtastatur** (Layout QWERTZ, QWERTY oder Dvorak, wahlweise): zeigt die Taste für das nächste Zeichen samt Shift bzw. AltGr/⌥ an oder lässt gedrückte Tasten kurz aufleuchten (grün richtig, rot falsch), oder beides.
 - **Feststelltasten-Hinweis:** Tippen Sie Großbuchstaben ohne Shift, erscheint „FESTSTELLTASTE AKTIV“.
-- **Vorauslesen** (eigener Reiter): Es ist immer ein Wort zu sehen; getippt wird das vorherige aus dem Gedächtnis. Start per Tastendruck mit 3-s-Countdown, auf Zeit, Fehler blinken rot und setzen das Wort zurück. Bestwert je Einstellung.
+- **Vorauslesen** (eigener Reiter): Es ist immer ein Wort zu sehen; getippt wird das vorherige aus dem Gedächtnis. Start per Tastendruck mit 3-s-Countdown, auf Zeit, Fehler blinken rot und setzen das Wort zurück. Bestwerte je Einstellung und die letzten Runden stehen direkt im Reiter.
 - **Live-Anzeige:** Tempo in Anschlägen pro Minute (A/min) oder Wörtern pro Minute (W/min = A/min / 5), Fehler und Zeit.
 - **Eingabemodi:** Computer (Backspace erlaubt, korrigierte Fehler zählen weiter mit) oder Schreibmaschine (kein Backspace). Im Computer-Modus funktionieren auch die üblichen Lösch-Kombinationen: Mac ⌥⌫ oder Ctrl+⌫ (Wort) und ⌘⌫ (bis Zeilenanfang), Windows/Linux Strg+⌫ (Wort); abschaltbar in den Einstellungen.
 - **Mitgelieferte Texte:** 43 selbst geschriebene Übungstexte – kurze Texte in drei Schwierigkeitsstufen (Deutsch: `leicht_`, `mittel_`, `schwer_`; Englisch: `easy_`, `medium_`, `hard_`) und je sechs lange Texte mit 2.400–2.900 Zeichen (`lang_de_`, `lang_en_`, jeweils dieselben Themen in beiden Sprachen).
@@ -21,7 +21,7 @@ Die Oberfläche ist deutsch, geübt werden kann mit deutschen und englischen Tex
 - **Prüfungsmodus:** Während der Runde keine Fehlermarkierung und kein Tempo, nur die Zeit.
 - **Online-Stil:** Nur Kleinbuchstaben ohne Satzzeichen, Wortlänge einstellbar, Leertaste springt zum nächsten Wort.
 - **Test-Profile:** feste Einstellungen mit einem Klick, jeweils mit eigener Bestenliste. Mitgeliefert für Deutsch und Englisch: Online 15/30/60 s und Textprüfung 5/10 min.
-- **Auswertung:** Punkte, Brutto- und Netto-Tempo, Spitze, Fehler und Fehlerquote, Konsistenz, Ausdauer (erstes gegen letztes Drittel), Text mit rot markierten Fehlern und Tempo-Verlauf als Grafik.
+- **Auswertung:** Punkte (Zeichen pro Minute minus Strafe je stehen gebliebenem Fehler – ausgebesserte Fehler kosten nur Zeit), Brutto- und Netto-Tempo, Spitze, Fehler und Fehlerquote, Konsistenz, Ausdauer (erstes gegen letztes Drittel), Text mit rot markierten Fehlern und Tempo-Verlauf als Grafik.
 - **Highscores** je Text und je Profil, mit Rekord-Hinweis.
 - **Fortschritt:** Tageswerte und 7-Tage-Schnitt je Profil.
 - **Statistik:** Problemzeichen (Groß- und Kleinschreibung getrennt), Verwechslungen, Problemwörter und eine Tastatur-Heatmap. Ausgewählte Problemstellen lassen sich direkt als Phrasen-Preset speichern.
@@ -79,6 +79,7 @@ Alles bleibt lokal im Ordner `daten/` und ist nicht Teil des Repositorys:
 |---|---|
 | `verlauf/sessions.csv` | Kennzahlen aller Runden (Excel-tauglich: Semikolon, Dezimalkomma) |
 | `verlauf/runs/*.json` | vollständige Auswertung der letzten 20 Runden, der mit ★ markierten und der Top 10 je Text bzw. Profil |
+| `verlauf/vorauslesen.csv` | Runden im Modus Vorauslesen |
 | `verlauf/statistik.json` | Tagessummen je Tastatur für den Reiter Statistik |
 | `profile.json` | Test-Profile |
 | `phrasen_presets.json` | Phrasen-Presets |

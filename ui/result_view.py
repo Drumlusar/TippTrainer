@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QFrame, QHBoxLayout,
 
 from core.models import PhraseStat, SessionEnd, SessionResult, SessionSettings, SourceMode
 import config
-from core.scoring import score
+from core.scoring import result_score
 from ui import theme, units
 from ui.cpm_chart import CpmChart
 from ui.end_view import LockedEndView
@@ -186,8 +186,8 @@ class ResultView(LockedEndView):
 
     def show_result(self, r: SessionResult, penalty: int = config.SCORE_PENALTY,
                     banner: str | None = None) -> None:
-        self.t_score.set(f"{score(r.keystrokes, r.mistakes, r.duration_s, penalty):.0f}",
-                         f"−{penalty} je Fehler")
+        self.t_score.set(f"{result_score(r, penalty):.0f}",
+                         f"−{penalty} je stehendem Fehler")
         self.banner.setText(banner or "")
         self.banner.setVisible(bool(banner))
         self.title.setText(TITLES.get(r.end_reason, "Ergebnis"))

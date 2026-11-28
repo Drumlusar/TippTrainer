@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication, QDialog, QMainWindow, QMessageBox, Q
 
 import config
 from core.models import SessionEnd, SessionResult
-from core.scoring import score
+from core.scoring import result_score
 from core.session import SessionController, new_seed
 from core.text_normalizer import TextLoadError
 from core.read_ahead import ReadAheadSession
@@ -22,6 +22,7 @@ from storage.app_settings import AppSettings
 from storage.stats_store import StatsStore
 from core.models import SourceMode
 from storage.presets import PresetStore
+from storage import read_ahead_store as ras
 from storage.keyboards import KeyboardStore
 from storage.profiles import ProfileStore
 from storage.run_store import RunStore
@@ -51,6 +52,8 @@ class MainWindow(QMainWindow):
         self._reload_library = library is None          # Tests übergeben eine feste Bibliothek
         self.library = library if library is not None else TextLibrary.load()
         self.history_file = history_file
+        # Runden im Modus „Vorauslesen“ liegen neben sessions.csv
+        self.read_ahead_file = Path(history_file).parent / "vorauslesen.csv"
         self.runs = run_store if run_store is not None else RunStore()
         self.controller = SessionController(self.library)
         self.shown: SessionResult | None = None    # Ergebnis, das gerade angezeigt wird
@@ -165,7 +168,7 @@ class MainWindow(QMainWindow):
             "Letzte Runde konnte nicht vollständig gespeichert werden "
             f"(Datei geöffnet?):\n{self.history_file.parent}" if failed else "")
 
-        now_pts = score(r.keystrokes, r.mistakes, r.duration_s, self.penalty)
+        now_pts = result_score(r, self.penalty)
         if counts and csv_ok:
             text = r.text_names[0]
             if before is None:
@@ -260,9 +263,16 @@ class MainWindow(QMainWindow):
                                    point_size=max(32, int(self.settings.text_size * 1.5)))
         self.stack.setCurrentWidget(self.read_ahead_view)
 
+    def _refresh_read_ahead_stats(self) -> None:
+        self.menu.read_ahead.set_stats(ras.load(self.read_ahead_file),
+                                       self.settings.get("vorauslesen_rekorde") or {})
+
     def _read_ahead_finished(self, r) -> None:
-        """Bestwert (Tempo) je Einstellung merken – nur Runden mit mindestens einem Wort."""
-        if self._ra_last is None or not r.words_done:
+        """Runde speichern und Bestwert (Tempo) je Einstellung merken."""
+        if self._ra_last is None:
+            return
+        ras.append(r, self._ra_last, self.keyboards.active().id, path=self.read_ahead_file)
+        if not r.words_done:
             return
         records = dict(self.settings.get("vorauslesen_rekorde") or {})
         key = self._ra_last.record_key
@@ -355,5 +365,6 @@ class MainWindow(QMainWindow):
         self.menu.highscores.set_data(attempts, [t.name for t in self.library.texts],
                                       hs.load_profile_attempts(self.history_file), names)
         self.menu.progress.set_profiles(names)
+        self._refresh_read_ahead_stats()
         self.stack.setCurrentWidget(self.menu)
         self.menu.setFocus()
